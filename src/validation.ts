@@ -30,6 +30,13 @@ function isValidDomain(domain: string): boolean {
 }
 
 /**
+ * Validate that a string looks like an email address
+ */
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+/**
  * Validate that a date string is in YYYY-MM-DD format
  */
 function isValidDate(dateStr: string): boolean {
@@ -103,6 +110,21 @@ export function validateOptions(options: ProcessOptions): void {
       errors.push(
         "emailDomain must be a valid domain (e.g., myseneca.ca) without @ symbol",
       );
+    }
+  }
+
+  // Validate professors (optional)
+  if (options.professors !== undefined) {
+    if (!Array.isArray(options.professors)) {
+      errors.push("professors must be an array of email addresses");
+    } else {
+      for (const professor of options.professors) {
+        if (typeof professor !== "string" || professor.trim().length === 0) {
+          errors.push("professor email cannot be empty");
+        } else if (!isValidEmail(professor.trim())) {
+          errors.push(`professor email is invalid: ${professor}`);
+        }
+      }
     }
   }
 

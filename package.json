@@ -27,17 +27,17 @@
   },
   "license": "BSD-2-Clause",
   "dependencies": {
-    "chalk": "^6.0.0",
-    "commander": "^15.0.0",
-    "csv-parse": "^7.0.2",
-    "openrouter-key-manager": "^0.18.0"
+    "chalk": "^6.0.1",
+    "commander": "^15.1.0",
+    "csv-parse": "^7.0.3",
+    "openrouter-key-manager": "^0.23.0"
   },
   "devDependencies": {
-    "@tsconfig/node24": "^24.0.5",
-    "@types/node": "^24.9.2",
-    "oxlint": "^1.81.0",
-    "prettier": "3.9.6",
-    "typescript": "^7.0.2"
+    "@tsconfig/node24": "^24.0.6",
+    "@types/node": "^26.6.12",
+    "oxlint": "^1.100.0",
+    "prettier": "3.10.3",
+    "typescript": "^7.1.2"
   },
   "packageManager": "pnpm@10.15.0"
 }

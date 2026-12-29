@@ -1,11 +1,37 @@
 #!/usr/bin/env node
 
 import { Command } from "commander";
-import { processBlackboardCsv } from "../src/index.js";
+import { createInterface } from "node:readline/promises";
+import { reconcileBlackboardCsv, type DroppedKeyRecord } from "../src/index.js";
 
 import packageJson from "../package.json" with { type: "json" };
 import { ValidationError } from "../src/validation.js";
 const { version } = packageJson;
+
+function collectOption(value: string, previous: string[]): string[] {
+  return [...previous, value.trim()];
+}
+
+async function confirmRemoveDropped(
+  keys: DroppedKeyRecord[],
+): Promise<boolean> {
+  if (!process.stdin.isTTY) {
+    console.error(
+      "No TTY available to prompt; keeping dropped keys. Use --remove-dropped to delete them.",
+    );
+    return false;
+  }
+
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const answer = await rl.question(
+      `Delete these ${keys.length} key(s)? [y/N] `,
+    );
+    return /^y(es)?$/i.test(answer.trim());
+  } finally {
+    rl.close();
+  }
+}
 
 const program = new Command();
 
@@ -38,14 +64,34 @@ program
   )
   .option("-o, --output <file>", "Output CSV filename")
   .option(
-    "--provisioning-key <key>",
-    "OpenRouter provisioning API key " +
-      "(or set OPENROUTER_PROVISIONING_KEY env var)",
+    "--professor <email>",
+    "Ensure this professor has a role:professor key for the current section (repeatable)",
+    collectOption,
+    [],
+  )
+  .option(
+    "--remove-dropped",
+    "Delete keys for students missing from the CSV without prompting",
+  )
+  .option(
+    "--keep-dropped",
+    "Keep keys for students missing from the CSV without prompting",
+  )
+  .option(
+    "--management-key <key>",
+    "OpenRouter management API key " +
+      "(or set OPENROUTER_MANAGEMENT_KEY env var)",
   )
   .action(async (csvFile, options) => {
     try {
-      await processBlackboardCsv(csvFile, {
-        provisioningKey: options.provisioningKey,
+      if (options.removeDropped && options.keepDropped) {
+        throw new ValidationError(
+          "Cannot specify both --remove-dropped and --keep-dropped",
+        );
+      }
+
+      await reconcileBlackboardCsv(csvFile, {
+        managementKey: options.managementKey,
         limit: options.limit,
         courseCode: options.course,
         section: options.section,
@@ -54,6 +100,16 @@ program
         output: options.output,
         emailDomain: options.emailDomain,
         workspacePrefix: options.workspacePrefix,
+        professors: options.professor,
+        removeDropped: options.removeDropped
+          ? true
+          : options.keepDropped
+            ? false
+            : undefined,
+        onDroppedKeys:
+          options.removeDropped || options.keepDropped
+            ? undefined
+            : confirmRemoveDropped,
       });
     } catch (error: any) {
       if (error instanceof ValidationError) {
